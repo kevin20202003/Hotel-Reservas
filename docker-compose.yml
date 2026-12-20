@@ -1,0 +1,80 @@
+version: '3.8'
+
+services:
+  rooms-db:
+    image: postgres:16-alpine
+    ports:
+      - "5433:5432"
+    environment:
+      POSTGRES_DB: rooms_db
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: Uisrael.
+    volumes:
+      - rooms_data:/var/lib/postgresql/data
+    networks:
+      - microservices-net
+
+  reservations-db:
+    image: postgres:16-alpine
+    ports:
+      - "5434:5432"
+    environment:
+      POSTGRES_DB: reservations_db
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: Uisrael.
+    volumes:
+      - reservations_data:/var/lib/postgresql/data
+    networks:
+      - microservices-net
+
+  svc-rooms:
+    build: ./svc-rooms
+    ports:
+      - "8081:8081"
+    environment:
+      - DB_HOST=rooms-db
+      - DB_PORT=5432
+      - DB_USER=postgres
+      - DB_PASS=Uisrael.
+    depends_on:
+      - rooms-db
+    restart: on-failure
+    networks:
+      - microservices-net
+
+  svc-reservations:
+    build: ./svc-reservations
+    ports:
+      - "8082:8082"
+    environment:
+      - DB_HOST=reservations-db
+      - DB_PORT=5432
+      - DB_USER=postgres
+      - DB_PASS=Uisrael.
+      - ROOMS_SERVICE_URL=http://svc-rooms:8081
+    depends_on:
+      - reservations-db
+      - svc-rooms
+    restart: on-failure
+    networks:
+      - microservices-net
+
+  nginx-gateway:
+    image: nginx:alpine
+    ports:
+      - "80:80"
+    volumes:
+      - ./nginx/nginx.conf:/etc/nginx/nginx.conf
+    depends_on:
+      - svc-rooms
+      - svc-reservations
+    networks:
+      - microservices-net
+
+networks:
+  microservices-net:
+    driver: bridge
+
+volumes:
+  rooms_data:
+  reservations_data:
